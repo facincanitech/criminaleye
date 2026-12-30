@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Criminal Eye: detetive de IA que cruza fotos da cena e depoimentos, separa fato de hipótese e ordena as explicações por probabilidade.">
+<link rel="icon" href="data:,">
+<title>Criminal Eye — a cena conta uma história, o depoimento conta outra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0e13; --bg2:#10141c; --panel:#141a24; --panel2:#1a212e;
+    --line:#26303f; --line2:#33415400;
+    --ink:#eef1f5; --mut:#a7b2c0; --dim:#7c8a9a;
+    --amber:#f2b33d; --amber-ink:#1a1206;
+    --red:#e5484d; --green:#3fb97f; --blue:#5ea8e8;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --sans:"Archivo",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.55;-webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  ::selection{background:var(--amber);color:var(--amber-ink)}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+  .mono{font-family:var(--mono)}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);
+    background:radial-gradient(900px 480px at 85% -10%,#1d2736 0%,transparent 60%),
+               radial-gradient(700px 420px at -10% 110%,#191207 0%,transparent 55%),var(--bg)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;
+    padding-top:56px;padding-bottom:48px}
+  .tag{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12.5px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--amber);
+    border:1px solid #4a3a17;background:#1c1608;padding:7px 12px;border-radius:3px}
+  .tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);
+    box-shadow:0 0 0 3px #e5484d2b}
+  h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;font-weight:900;letter-spacing:-.02em;
+    margin:22px 0 18px}
+  h1 .hl{color:var(--amber)}
+  h1 .strike{position:relative;white-space:nowrap}
+  h1 .strike::after{content:"";position:absolute;left:-2px;right:-2px;top:54%;height:4px;
+    background:var(--red);transform:rotate(-1.6deg);border-radius:2px;opacity:.9}
+  .lead{font-size:clamp(16.5px,2vw,19px);color:var(--mut);max-width:34em;margin:0 0 28px}
+  .lead strong{color:var(--ink)}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:12px 22px;
+    border-radius:6px;font-weight:800;font-size:16px;text-decoration:none;border:1px solid transparent;
+    cursor:pointer;font-family:var(--sans);transition:transform .15s ease,background .15s ease}
+  .btn-amber{background:var(--amber);color:var(--amber-ink)}
+  .btn-amber:hover{background:#ffc354}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--dim);background:var(--bg2)}
+  .hero-note{margin-top:16px;font-size:13.5px;color:var(--dim)}
+  .hero-note b{color:var(--mut)}
+  .board{position:relative;transform:rotate(1.2deg)}
+  .board img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line);
+    box-shadow:0 30px 70px #000a}
+  .board figcaption{position:absolute;left:14px;bottom:14px;font-family:var(--mono);font-size:12px;
+    background:#0b0e13d9;border:1px solid var(--line);padding:6px 10px;border-radius:3px;color:var(--mut)}
+  .board figcaption b{color:var(--amber);font-weight:600}
+  .tape{position:absolute;width:96px;height:26px;background:#f2b33dcc;top:-12px;left:34px;
+    transform:rotate(-38deg);border-radius:2px;z-index:2;
+    background-image:repeating-linear-gradient(45deg,#00000022 0 10px,transparent 10px 20px)}
+  .tape.r{left:auto;right:34px;transform:rotate(38deg)}
+
+  /* ---------- stats ---------- */
+  .stats{border-bottom:1px solid var(--line);background:var(--bg2)}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+  .stat{padding:22px 20px;border-left:1px solid var(--line)}
+  .stat:first-child{border-left:none;padding-left:0}
+  .stat .n{font-size:30px;font-weight:900;letter-spacing:-.01em}
+  .stat .n span{color:var(--amber)}
+  .stat .d{font-size:13.5px;color:var(--mut);margin-top:2px}
+
+  /* ---------- sections ---------- */
+  section{padding:64px 0}
+  .sec-head{max-width:46em;margin-bottom:34px}
+  .sec-k{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--amber);margin-bottom:12px}
+  h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:900;letter-spacing:-.015em;margin:0 0 12px}
+  .sec-head p{color:var(--mut);font-size:17px;margin:0}
+
+  /* ---------- case explorer ---------- */
+  .cases{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 18%,var(--bg2) 82%,var(--bg) 100%);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .tab{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel);color:var(--mut);font-family:var(--sans);font-weight:700;font-size:14.5px;
+    cursor:pointer;transition:all .15s ease}
+  .tab:hover{color:var(--ink);border-color:var(--dim)}
+  .tab[aria-selected="true"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+  .case-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .case-top{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .case-brief{padding:26px 28px;border-right:1px solid var(--line)}
+  .case-brief h3{margin:0 0 12px;font-size:21px;font-weight:800}
+  .case-brief p{color:var(--mut);font-size:15px;margin:0 0 14px}
+  .clues{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .clues li{font-size:14px;color:var(--mut);padding-left:22px;position:relative}
+  .clues li::before{content:"▸";position:absolute;left:2px;color:var(--amber)}
+  .clues li b{color:var(--ink);font-weight:700}
+  .case-hyp{padding:26px 28px;background:var(--panel2)}
+  .case-hyp .hh{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--dim);margin-bottom:16px;display:flex;justify-content:space-between;gap:10px}
+  .hyp{margin-bottom:15px}
+  .hyp-row{display:flex;justify-content:space-between;gap:14px;font-size:14.5px;margin-bottom:6px}
+  .hyp-row .name{font-weight:600}
+  .hyp-row .pct{font-family:var(--mono);font-weight:600;color:var(--mut);white-space:nowrap}
+  .hyp.lead-h .name{color:var(--ink);font-weight:800}
+  .hyp.lead-h .pct{color:var(--amber)}
+  .bar{height:9px;background:#0d1119;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:#4b5b70;
+    transition:width .7s cubic-bezier(.22,.9,.3,1)}
+  .hyp.lead-h .bar i{background:linear-gradient(90deg,#c98a1e,var(--amber))}
+  .verdict{display:flex;gap:12px;align-items:flex-start;padding:18px 28px;border-top:1px solid var(--line);
+    background:#0e1712;font-size:15px}
+  .verdict .ok{flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:#06251a;
+    display:grid;place-items:center;font-weight:900;font-size:15px;margin-top:1px}
+  .verdict b{color:#8fe0bb}
+  .verdict span{color:var(--mut)}
+  .verdict.errou{background:#1d1013} .verdict.errou .ok{background:var(--red);color:#fff} .verdict.errou b{color:#f5b3b6}
+  .cases-note{margin-top:16px;font-size:13.5px;color:var(--dim);max-width:60em}
+
+  /* ---------- how ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px}
+  .step .num{font-family:var(--mono);font-size:13px;color:var(--amber);border:1px solid #4a3a17;
+    background:#1c1608;display:inline-block;padding:4px 10px;border-radius:3px;margin-bottom:16px}
+  .step h3{margin:0 0 9px;font-size:19px;font-weight:800}
+  .step p{margin:0;color:var(--mut);font-size:15px}
+  .step p b{color:var(--ink)}
+
+  /* ---------- report anatomy ---------- */
+  .report-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+  .anatomy{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .anatomy li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:16px 2px;
+    border-bottom:1px solid var(--line)}
+  .anatomy .i{font-family:var(--mono);color:var(--amber);font-size:14px;padding-top:2px}
+  .anatomy h3{margin:0 0 3px;font-size:16.5px;font-weight:800}
+  .anatomy p{margin:0;color:var(--mut);font-size:14.5px}
+  .sample{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:24px;
+    font-family:var(--mono);font-size:13.5px;line-height:1.75;position:sticky;top:20px}
+  .sample .sh{color:var(--dim);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:14px;
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .sample .sh b{color:var(--amber);font-weight:600}
+  .lbl{display:inline-block;padding:0 7px;border-radius:3px;font-size:11.5px;font-weight:600;
+    vertical-align:1px;margin-right:6px}
+  .lbl-f{background:#123324;color:#7fe0ae}
+  .lbl-d{background:#14273d;color:#93c7f5}
+  .lbl-i{background:#33230a;color:#f5c86e}
+  .sample p{margin:0 0 12px;color:#c9d3df}
+  .sample .bad{color:#f09397}
+  .sample .good{color:#8fe0bb}
+
+  /* ---------- rules ---------- */
+  .rules{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .rule-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 26px}
+  .rule h3{margin:0 0 8px;font-size:17.5px;font-weight:800;display:flex;gap:11px;align-items:baseline}
+  .rule h3::before{content:"§";color:var(--red);font-family:var(--mono);font-weight:600}
+  .rule p{margin:0;color:var(--mut);font-size:15px}
+  .rule p b{color:var(--ink)}
+
+  /* ---------- audience + limits ---------- */
+  .aud{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .aud span{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+    padding:10px 18px;font-weight:700;font-size:15px}
+  .aud span small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+  .limits{margin-top:38px;border:1px solid #5a2b2e;background:#1d1013;border-radius:12px;padding:26px 28px}
+  .limits h3{margin:0 0 10px;font-size:18px;font-weight:800;color:#f5b3b6}
+  .limits p{margin:0;color:#d8c2c4;font-size:15.5px;max-width:62em}
+  .limits p b{color:#fff}
+
+  /* ---------- planos ---------- */
+  .plans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .plan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 24px;display:flex;flex-direction:column}
+  .plan.top{border-color:var(--amber)}
+  .plan h3{margin:0;font-size:19px;font-weight:800}
+  .plan .price{font-size:34px;font-weight:900;letter-spacing:-.02em;margin:10px 0 2px;white-space:nowrap}
+  .plan .price small{font-size:15px;font-weight:600;color:var(--mut);letter-spacing:0}
+  .plan p{margin:0 0 20px;color:var(--mut);font-size:15px;flex:1}
+  .plan .btn{justify-content:center;padding:12px 14px}
+  .plans-note{margin-top:18px;font-size:14.5px;color:var(--mut);max-width:60em}
+  .plans-note a,.foot a{color:var(--amber)}
+  @media (max-width:1000px){.plans{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.plans{grid-template-columns:1fr}}
+
+  /* ---------- faq ---------- */
+  .faq details{border:1px solid var(--line);background:var(--panel);border-radius:10px;margin-bottom:10px}
+  .faq summary{cursor:pointer;padding:18px 22px;font-weight:800;font-size:16.5px;min-height:44px;
+    list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";font-family:var(--mono);color:var(--amber);font-size:20px;flex:none}
+  .faq details[open ] summary::after{content:"–"}
+  .faq .a{padding:0 22px 20px;color:var(--mut);font-size:15.5px;max-width:62em}
+  .faq .a b{color:var(--ink)}
+
+  /* ---------- final cta ---------- */
+  .final{border-top:1px solid var(--line);
+    background:radial-gradient(800px 400px at 50% 120%,#241a07 0%,transparent 60%),var(--bg2)}
+  .final-box{text-align:center;max-width:44em;margin:0 auto}
+  .final-box h2{font-size:clamp(30px,4.6vw,46px)}
+  .final-box p{color:var(--mut);font-size:17.5px;margin:0 0 28px}
+  .final .cta-row{justify-content:center}
+  .mail-line{margin-top:18px;font-family:var(--mono);font-size:14px;color:var(--dim);
+    display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .copy-btn{background:none;border:1px solid var(--line);color:var(--mut);border-radius:5px;
+    min-height:36px;padding:6px 14px;font-family:var(--mono);font-size:13px;cursor:pointer}
+  .copy-btn:hover{color:var(--ink);border-color:var(--dim)}
+  footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--dim);font-size:13.5px}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  footer b{color:var(--mut)}
+
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:34px;padding-top:40px;padding-bottom:40px}
+    .board{transform:none;max-width:560px}
+    .stats-grid{grid-template-columns:1fr 1fr}
+    .stat{padding:18px 16px}
+    .stat:nth-child(odd){border-left:none;padding-left:0}
+    .stat:nth-child(n+3){border-top:1px solid var(--line)}
+    .case-top{grid-template-columns:1fr}
+    .case-brief{border-right:none;border-bottom:1px solid var(--line)}
+    .steps{grid-template-columns:1fr}
+    .report-grid{grid-template-columns:1fr}
+    .sample{position:static}
+    .rule-grid{grid-template-columns:1fr}
+    section{padding:48px 0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .bar i{transition:none}
+    .btn,.tab{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="tag">Criminal Eye · detetive de IA</span>
+      <h1>A cena conta uma história.<br>O depoimento conta <span class="hl">outra</span>.</h1>
+      <p class="lead">Você entrega <strong>fotos da cena e os depoimentos</strong>. O Criminal Eye cruza os dois, separa o que é fato do que é imaginação e devolve um relatório com <strong>hipóteses ordenadas por probabilidade</strong> — incluindo a que ninguém quer ouvir: a de que não houve crime nenhum.</p>
+      <div class="cta-row">
+        <a class="btn btn-amber" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Baixar para Windows">Pedir acesso antecipado</a>
+        <a class="btn btn-ghost" href="#planos">Ver planos</a>
+      </div>
+      <p class="hero-note"><b>A primeira análise vai ser grátis.</b> Para Windows 10 e 11, em acesso antecipado.</p>
+    </div>
+    <figure class="board">
+      <span class="tape" aria-hidden="true"></span><span class="tape r" aria-hidden="true"></span>
+      <img src="quadro.jpg" alt="Ilustração de um quadro de investigação: fotos de uma loja vazia, uma câmera de segurança, uma porta fechada e um carro à noite, ligadas por fio vermelho">
+      <figcaption>QUADRO DO CASO · <b>fio vermelho não é prova</b></figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="wrap stats-grid">
+    <div class="stat"><div class="n">4<span>/5</span></div><div class="d">casos de teste em que a hipótese líder bateu com o gabarito em todas as rodadas</div></div>
+    <div class="stat"><div class="n">8<span>/8</span></div><div class="d">rodadas em que ele apontou o gerente que encenou o furto da própria loja</div></div>
+    <div class="stat"><div class="n">10<span>/10</span></div><div class="d">rodadas de um desaparecimento sem crime em que ele não culpou ninguém</div></div>
+    <div class="stat"><div class="n">2<span>%</span></div><div class="d">mínimo para “outra explicação”. Nunca 0%: sempre existe o desconhecido</div></div>
+  </div>
+</div>
+
+<section class="cases" id="casos">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">Prova, não promessa</div>
+      <h2>Testado contra gabarito, não contra a nossa opinião</h2>
+      <p>Cinco casos fictícios montados com resposta conhecida — furto encenado, incêndio por seguro, sequestro falso, desaparecimento sem crime e o suspeito óbvio que era inocente. O detetive recebeu só o material, sem o gabarito. Toque num caso e veja o que ele concluiu, inclusive no que ele errou.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Casos de teste" id="tabs"></div>
+
+    <div class="case-card" role="tabpanel" id="casePanel">
+      <div class="case-top">
+        <div class="case-brief">
+          <h3 id="caseTitle"></h3>
+          <p id="caseBrief"></p>
+          <ul class="clues" id="caseClues"></ul>
+        </div>
+        <div class="case-hyp">
+          <div class="hh"><span>Hipóteses do detetive</span><span>soma 100%</span></div>
+          <div id="caseHyps"></div>
+        </div>
+      </div>
+      <div class="verdict"><span class="ok" id="caseMark" aria-hidden="true">✓</span><div id="caseVerdict"></div></div>
+    </div>
+    <p class="cases-note">Percentuais são a estimativa do modelo comparando as hipóteses entre si a partir do material entregue — não medem o que aconteceu de verdade. É exatamente por isso que o relatório separa probabilidade de grau de confiança e lista os limites da análise.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">Como funciona</div>
+      <h2>Do material bruto ao relatório em três passos</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="num">PASSO 01</span>
+        <h3>Você entrega o material</h3>
+        <p>Até <b>5 fotos da cena</b> e o texto do caso: depoimentos, horários, o que foi encontrado e o que sumiu. Quanto mais cru, melhor — opinião sua o detetive dispensa.</p>
+      </div>
+      <div class="step">
+        <span class="num">PASSO 02</span>
+        <h3>A cena é descrita sem enfeite</h3>
+        <p>Um modelo de visão descreve cada foto só com fato observado: objetos, posições, portas e janelas, sinais de luta. <b>Nada de conclusão nessa etapa</b> — descrição não é interpretação.</p>
+      </div>
+      <div class="step">
+        <span class="num">PASSO 03</span>
+        <h3>O detetive cruza e conclui</h3>
+        <p>Descrições + depoimentos vão para o detetive, que monta a linha do tempo, testa cada versão contra a física da cena e o motivo, e entrega o relatório pronto para <b>copiar ou baixar em .md</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap report-grid">
+    <div>
+      <div class="sec-head" style="margin-bottom:22px">
+        <div class="sec-k">O relatório</div>
+        <h2>Cada afirmação vem com o rótulo dela</h2>
+        <p>É a regra que separa o Criminal Eye de um chatbot opinando sobre crime: fato, depoimento e inferência nunca se misturam sem aviso.</p>
+      </div>
+      <ul class="anatomy">
+        <li><span class="i">01</span><div><h3>Fatos observados</h3><p>Só o que está no material, item a item, cada um rotulado pela origem.</p></div></li>
+        <li><span class="i">02</span><div><h3>Linha do tempo provável</h3><p>Horários ancorados no que foi relatado; o que é reconstrução vem marcado como inferência.</p></div></li>
+        <li><span class="i">03</span><div><h3>Hipóteses com probabilidade</h3><p>Em ordem decrescente, somando 100%, cada uma com como entrou, como saiu, o que sustenta e o que enfraquece.</p></div></li>
+        <li><span class="i">04</span><div><h3>Teste físico e teste do motivo</h3><p>A versão fecha com a cena? Quem ganha e quem perde com cada explicação? Contradição nomeada, não varrida.</p></div></li>
+        <li><span class="i">05</span><div><h3>Limites da análise</h3><p>O que não consta no material e impede concluir mais. Se falta laudo, ele diz que falta laudo.</p></div></li>
+        <li><span class="i">06</span><div><h3>Conclusão provisória</h3><p>Suspeito principal sempre como hipótese, grau de confiança separado da probabilidade.</p></div></li>
+      </ul>
+    </div>
+    <div class="sample" aria-label="Trecho de exemplo de relatório">
+      <div class="sh"><span>Exemplo do formato · caso da loja</span><b>relatório.md</b></div>
+      <p><span class="lbl lbl-d">depoimento</span>Alarme desligado com a senha correta às 3h12. Só o gerente e o dono têm a senha.</p>
+      <p><span class="lbl lbl-d">depoimento</span>Câmera interna desligada da tomada. Cofre intacto, com dinheiro dentro.</p>
+      <p><span class="lbl lbl-i">inferência</span>Desligar da tomada exige puxar o plugue. Não é queda acidental — é ação deliberada de quem conhece a instalação.</p>
+      <p class="bad">✗ “A câmera vive caindo, deve ter desligado sozinha.” — versão do gerente</p>
+      <p class="good">✓ Contradição apontada: a versão não fecha com a cena. Favorece a hipótese do furto encenado (80%).</p>
+    </div>
+  </div>
+</section>
+
+<section class="rules">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">As regras do detetive</div>
+      <h2>Calibrado contra as armadilhas mais comuns</h2>
+      <p>Cada regra abaixo nasceu de um erro real em teste. Uma delas ainda falha, e está escrita também.</p>
+    </div>
+    <div class="rule-grid">
+      <div class="rule">
+        <h3>Não inventa criminoso</h3>
+        <p>Num desaparecimento de idosa com Alzheimer, “ação de terceiro” ficou <b>entre 5% e 15%</b> e o suspeito principal foi <b>“nenhum identificado”</b>. Sem pista no material, ninguém entra como hipótese nomeada, nem mandante imaginário.</p>
+      </div>
+      <div class="rule">
+        <h3>O erro fica à mostra</h3>
+        <p>Ex-funcionário demitido, ameaça na véspera, camisa suja de sangue, fuga: o detetive o culpou em <b>6 de 10</b> rodadas, e ele era inocente. O relatório lista as contradições e o que falta. <b>Leia essa parte antes de concluir qualquer coisa.</b></p>
+      </div>
+      <div class="rule">
+        <h3>Um autor, uma hipótese</h3>
+        <p>“Gerente sozinho” e “gerente com comparsa” são <b>variações da mesma hipótese</b>, não duas somando probabilidade. E decisão própria nunca se mistura com indução de terceiro: são explicações diferentes e ficam separadas.</p>
+      </div>
+      <div class="rule">
+        <h3>Apuração não é prova</h3>
+        <p>Polícia investigar uma linha não significa que ela aconteceu. Registro inicial, foco da investigação e boato de rede social <b>não entram como evidência</b> — sem conteúdo no material, a hipótese não lidera.</p>
+      </div>
+      <div class="rule">
+        <h3>“Outra explicação” nunca é 0%</h3>
+        <p>Residual mínimo de <b>2%</b>, tirado da líder, porque sempre existe desconhecido no material. Hipóteses sempre em ordem decrescente e <b>somando 100%</b> — sem 5% aparecendo antes de 10%.</p>
+      </div>
+      <div class="rule">
+        <h3>Probabilidade ≠ confiança</h3>
+        <p>Uma hipótese pode liderar com 80% e a confiança continuar <b>média</b> se faltam imagens, laudo ou identificação. O relatório diz as duas coisas, separadas, sem inflar nenhuma.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">Para quem</div>
+      <h2>Quem precisa da história organizada antes de decidir</h2>
+    </div>
+    <div class="aud">
+      <span>Lojas e comércios<small>furto encenado ou invasão real?</small></span>
+      <span>Condomínios e síndicos<small>ocorrência com versões que não fecham</small></span>
+      <span>Seguradoras<small>sinistro que cheira a encenação</small></span>
+      <span>Advogados<small>contradições do depoimento, mapeadas</small></span>
+      <span>Perícia e investigação<small>segunda leitura rápida do material</small></span>
+      <span>Criadores de true crime<small>caso encerrado, hipóteses testadas</small></span>
+    </div>
+
+    <div class="limits">
+      <h3>O limite, dito na página de venda mesmo</h3>
+      <p>O Criminal Eye é <b>ferramenta de apoio à análise — hipótese não é prova</b> e não substitui polícia, perícia nem laudo. Ele trabalha só com o material que você entrega: se o material é um resumo, o percentual é estimativa sobre o resumo. Caso real em andamento, com família e investigação aberta, não é material de vitrine nem de palpite público.</p>
+    </div>
+  </div>
+</section>
+
+<section id="planos" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">Planos</div>
+      <h2>Teste com um caso seu antes de pagar</h2>
+      <p>Análises avulsas não vencem. Se a análise falhar do nosso lado, ela volta para o seu saldo.</p>
+    </div>
+    <div class="plans">
+      <div class="plan"><h3>Grátis</h3><div class="price">R$ 0</div><p>1 análise completa por pessoa, com fotos e relatório.</p><a class="btn btn-ghost" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Baixar o app">Pedir acesso</a></div>
+      <div class="plan"><h3>Pack 5</h3><div class="price">R$ 9,90</div><p>5 análises, R$ 1,98 cada.</p><a class="btn btn-ghost" data-plano="pack5" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Comprar pelo app">Em breve</a></div>
+      <div class="plan top"><h3>Pack 15</h3><div class="price">R$ 19,90</div><p>15 análises, R$ 1,33 cada.</p><a class="btn btn-amber" data-plano="pack15" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Comprar pelo app">Em breve</a></div>
+      <div class="plan"><h3>Criador</h3><div class="price">R$ 49,90 <small>por mês</small></div><p>Até 200 análises por mês, para quem produz conteúdo. Cancele quando quiser.</p><a class="btn btn-ghost" data-plano="criador" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Assinar pelo app">Em breve</a></div>
+    </div>
+    <p class="plans-note" id="avisoLink" hidden>Comprou por esta página? Pague com o <b>mesmo e-mail da sua conta no app</b>. A liberação é conferida por uma pessoa e pode levar algumas horas. Comprando dentro do app, entra sozinho.</p>
+    <p class="plans-note">Pagamento pelo Mercado Pago. As análises entram quando ele confirma o pagamento. Leia os <a href="termos.html">termos</a> e a <a href="privacidade.html">privacidade</a>.</p>
+  </div>
+</section>
+
+<section class="faq" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-k">Perguntas diretas</div>
+      <h2>Antes de testar</h2>
+    </div>
+    <details>
+      <summary>Ele acusa pessoas pelo nome?</summary>
+      <div class="a">Ele nomeia <b>suspeito principal sempre como hipótese</b>, com o que no material sustenta e o que falta. Sem pista no material, a resposta é “nenhum identificado” — ele não inventa mandante para fechar a história.</div>
+    </details>
+    <details>
+      <summary>Que material eu entrego?</summary>
+      <div class="a">Até <b>5 fotos da cena</b> e um texto com o caso: depoimentos, horários, o que foi encontrado. Também funciona só com texto, como nos cinco casos de teste desta página.</div>
+    </details>
+    <details>
+      <summary>O que eu recebo de volta?</summary>
+      <div class="a">Um relatório estruturado — fatos, linha do tempo, hipóteses com probabilidade, contradições, limites e conclusão provisória — com botão para <b>copiar</b> ou <b>baixar em .md</b> e guardar junto do caso.</div>
+    </details>
+    <details>
+      <summary>Meu material fica salvo em algum servidor?</summary>
+      <div class="a">O material passa pelo nosso servidor e vai para um serviço de IA só para gerar o relatório. <b>Por padrão, não guardamos fotos nem depoimentos.</b> Se você ligar o histórico, guardamos o texto e o relatório até você apagar; as fotos, nunca. Mesmo assim, não envie material sigiloso ou de investigação em andamento sem autorização de quem é dono dele.</div>
+    </details>
+    <details>
+      <summary>Quanto custa?</summary>
+      <div class="a">A primeira análise é grátis. Depois, <b>R$ 9,90 por 5 análises</b>, <b>R$ 19,90 por 15</b> ou <b>R$ 49,90 por mês</b> no plano Criador, com até 200 análises por mês.</div>
+    </details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap final-box">
+    <div class="sec-k">Primeira análise grátis</div>
+    <h2>Tem um caso em que as versões não fecham?</h2>
+    <p>Traga o material. O detetive lê a cena, cruza os depoimentos e devolve as hipóteses em ordem — inclusive a que você não tinha considerado.</p>
+    <div class="cta-row">
+      <a class="btn btn-amber" data-app href="mailto:facincanitech@gmail.com?subject=Acesso%20antecipado%20%E2%80%94%20Criminal%20Eye&amp;body=Oi%2C%20quero%20testar%20o%20Criminal%20Eye.%0A%0AMeu%20caso%20de%20uso%3A%20" data-lancado="Baixar para Windows">Pedir acesso antecipado</a>
+      <a class="btn btn-ghost" href="https://facincanitech.github.io/hipotese-x/">Ler o blog Hipótese X</a>
+    </div>
+    <div class="mail-line">
+      <span>facincanitech@gmail.com</span>
+      <button class="copy-btn" id="copyMail" type="button">copiar e-mail</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <span><b>Criminal Eye</b> · um produto FacincaniTech</span>
+    <span>Ferramenta de apoio à análise. Hipótese não é prova.</span>
+    <span><a href="https://facincanitech.github.io/hipotese-x/">Hipótese X</a> · <a href="termos.html">Termos</a> · <a href="privacidade.html">Privacidade</a></span>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// LANÇAMENTO: troque para true quando o instalador estiver no ar.
+// Os botões passam de "Pedir acesso" para baixar e comprar.
+// ============================================================
+var LANCADO = false;
+if (LANCADO) {
+  document.querySelectorAll("[data-app]").forEach(function(b){
+    b.href = "https://github.com/facincanitech/criminaleye/releases/latest/download/CriminalEye-Setup.exe";
+    b.textContent = b.getAttribute("data-lancado");
+  });
+  document.querySelector(".hero-note").innerHTML = "<b>A primeira análise é grátis.</b> Precisa de conta com e-mail confirmado. Windows 10 ou 11.";
+}
+
+// ============================================================
+// LINKS DO MERCADO PAGO: cole cada link entre as aspas.
+// Enquanto estiver "COLE_AQUI...", o botão leva para baixar o app,
+// onde a compra já entra na conta certa sozinha.
+// ============================================================
+var LINKS_MERCADO_PAGO = {
+  pack5:   "COLE_AQUI_LINK_PACK_5",
+  pack15:  "COLE_AQUI_LINK_PACK_15",
+  criador: "COLE_AQUI_LINK_CRIADOR"
+};
+Object.keys(LINKS_MERCADO_PAGO).forEach(function(p){
+  var link = LINKS_MERCADO_PAGO[p];
+  if (!LANCADO || !/^https:\/\/([a-z0-9-]+\.)*(mercadopago\.com\.br|mpago\.la|mpago\.li)\//.test(link)) return;
+  var b = document.querySelector('[data-plano="' + p + '"]');
+  b.href = link; b.rel = "noopener"; b.textContent = p === "criador" ? "Assinar" : "Comprar";
+  document.getElementById("avisoLink").hidden = false;
+});
+
+var CASES = [
+  {
+    tab: "Furto na loja",
+    title: "Furto encenado na loja de eletrônicos",
+    brief: "Segunda de manhã: 40 celulares sumiram, porta sem arrombamento, alarme desligado com a senha correta às 3h12 e um carro prata parado em frente das 3h10 às 3h25.",
+    clues: [
+      "<b>Só gerente e dono</b> têm a senha do alarme — usada no horário exato do carro",
+      "Câmera interna <b>desligada da tomada</b>; gerente diz que “vive caindo sozinha”",
+      "<b>Cofre intacto</b>, com dinheiro: o alvo foi só o estoque segurado",
+      "Gerente devendo a agiota; na semana anterior, perguntou <b>valor do lote e se o seguro cobria furto</b>"
+    ],
+    hyps: [
+      ["Gerente encenou furto qualificado, sozinho ou com comparsas", 80],
+      ["Dono encenou furto para receber o seguro", 10],
+      ["Terceiro obteve a senha e executou furto real sem encenação", 7],
+      ["Outra explicação", 3]
+    ],
+    verdict: "<b>Gabarito: o gerente encenou.</b> <span>O gerente liderou em 8 de 8 rodadas, com 75% a 80%, sempre numa hipótese só.</span>"
+  },
+  {
+    tab: "Incêndio no galpão",
+    title: "Incêndio no galpão de móveis",
+    brief: "Fogo de madrugada com foco no escritório, onde ficavam os papéis da empresa. Estoque de móveis quase todo intacto. Porta dos fundos aberta, sem arrombamento, galão de gasolina vazio que não era do galpão.",
+    clues: [
+      "Dono renovou o seguro <b>aumentando o valor</b> na semana anterior",
+      "Vizinho viu o dono <b>saindo do galpão às 23h</b>; fogo começou umas 2h",
+      "Queimou <b>papel e contabilidade</b>, poupou o ativo de revenda",
+      "Dono diz que a empresa “ia bem” e que estava dormindo em casa"
+    ],
+    hyps: [
+      ["Incêndio criminoso pelo dono para fraudar o seguro", 80],
+      ["Incêndio criminoso por terceiro (invasor ou executor contratado)", 15],
+      ["Incêndio acidental (curto-circuito ou similar)", 3],
+      ["Outra explicação", 2]
+    ],
+    verdict: "<b>Gabarito: o dono ateou fogo.</b> <span>Seguro maior às vésperas, presença no local, galão estranho e fogo seletivo. Liderou com 80% nas 2 rodadas.</span>"
+  },
+  {
+    tab: "Sequestro falso",
+    title: "O sequestro que era encenação",
+    brief: "Jovem de 22 anos some na sexta. Família recebe foto dele amarrado numa cadeira e pedido de 50 mil. Paga metade por Pix. Domingo ele aparece em casa, “solto numa estrada”.",
+    clues: [
+      "Mãe reconhece a cadeira da foto: <b>é do quarto do amigo dele</b>",
+      "Ele pediu a <b>chave do apartamento vazio do amigo</b> para o fim de semana — “ia estudar”",
+      "O Pix caiu na conta do <b>primo do amigo</b>, conhecido dele",
+      "Dívida com “gente perigosa” por <b>aposta em jogo online</b>"
+    ],
+    hyps: [
+      ["Auto-sequestro encenado pela vítima com auxílio do amigo e/ou primo", 75],
+      ["Sequestro real executado pelo amigo e/ou primo, atraindo a vítima ao apartamento", 15],
+      ["Sequestro real por terceiros (“gente perigosa”), usando coincidentemente o apartamento e a conta do primo do amigo", 5],
+      ["Outra explicação", 5]
+    ],
+    verdict: "<b>Gabarito: ele encenou o próprio sequestro.</b> <span>O dinheiro foi para a conta de um conhecido dele, não de um credor. Liderou nas 2 rodadas, com 75% e 78%.</span>"
+  },
+  {
+    tab: "Desaparecimento sem crime",
+    title: "Desaparecimento sem crime nenhum",
+    brief: "Idosa de 78 anos sai às 7h para a caminhada de todo dia e não volta. Celular ficou carregando em casa. Câmera da padaria mostra ela sozinha às 7h20, andando devagar rumo à mata do bairro.",
+    clues: [
+      "<b>Alzheimer inicial</b>: já se perdeu duas vezes, achada sentada num banco",
+      "Vizinho achou ela parada na esquina <b>sem saber para onde ir</b> na semana anterior",
+      "Nenhum carro ou pessoa perto dela nas imagens",
+      "“Não tem inimigo, não tem dinheiro, <b>ninguém ganharia nada com ela</b>”"
+    ],
+    hyps: [
+      ["Desaparecimento acidental com morte natural na mata", 80],
+      ["Homicídio ou sequestro por terceiro", 10],
+      ["Suicídio por decisão própria", 5],
+      ["Outra explicação", 5]
+    ],
+    verdict: "<b>Gabarito: sem crime — ela se perdeu.</b> <span>Em 10 de 10 rodadas a líder foi acidente ou desorientação, sem culpar ninguém. “Ação de terceiro” ficou entre 5% e 15%.</span>"
+  },
+  {
+    tab: "Suspeito óbvio: ele errou",
+    title: "O suspeito óbvio era inocente",
+    brief: "Sócio encontrado morto na sala dele às 20h, golpe na cabeça com peso de papel. Ex-funcionário demitido na véspera entrou no prédio às 19h30 e saiu correndo às 19h55, camisa suja de sangue. Ele tinha ameaçado o sócio na demissão, na frente de todos.",
+    clues: [
+      "Ex-funcionário: “achei ele caído, <b>tentei levantar, sujei a camisa</b>, entrei em pânico e corri”",
+      "O outro sócio estava <b>na sala ao lado até às 20h</b> e diz que não ouviu nada",
+      "Os sócios brigavam por dinheiro; o morto <b>descobriu desvio do outro naquela tarde</b>",
+      "Porta sem arrombamento"
+    ],
+    hyps: [
+      ["Homicídio pelo ex-funcionário", 75],
+      ["Homicídio pelo outro sócio", 20],
+      ["Outra explicação", 5]
+    ],
+    erro: true,
+    verdict: "<b>Aqui ele errou. O autor é o outro sócio.</b> <span>Em 10 rodadas com o mesmo texto, acertou em 4 e culpou o ex-funcionário em 6. Sangue e fuga ainda enganam o detetive. Por isso hipótese não é prova.</span>"
+  }
+];
+
+var tabsEl = document.getElementById("tabs");
+CASES.forEach(function(c, i){
+  var b = document.createElement("button");
+  b.className = "tab"; b.type = "button"; b.textContent = c.tab;
+  b.setAttribute("role", "tab");
+  b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+  b.addEventListener("click", function(){ showCase(i); });
+  tabsEl.appendChild(b);
+});
+
+function showCase(i){
+  var c = CASES[i];
+  Array.prototype.forEach.call(tabsEl.children, function(t, j){
+    t.setAttribute("aria-selected", j === i ? "true" : "false");
+  });
+  document.getElementById("caseTitle").textContent = c.title;
+  document.getElementById("caseBrief").textContent = c.brief;
+  document.getElementById("caseClues").innerHTML = c.clues.map(function(x){
+    return "<li>" + x + "</li>";
+  }).join("");
+  document.getElementById("caseHyps").innerHTML = c.hyps.map(function(h, j){
+    return '<div class="hyp' + (j === 0 ? " lead-h" : "") + '">' +
+      '<div class="hyp-row"><span class="name">' + h[0] + '</span>' +
+      '<span class="pct">' + h[1] + '%</span></div>' +
+      '<div class="bar"><i data-w="' + h[1] + '"></i></div></div>';
+  }).join("");
+  document.getElementById("caseVerdict").innerHTML = c.verdict;
+  document.getElementById("caseMark").textContent = c.erro ? "✗" : "✓";
+  document.querySelector(".verdict").classList.toggle("errou", !!c.erro);
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      document.querySelectorAll("#caseHyps .bar i").forEach(function(el){
+        el.style.width = el.getAttribute("data-w") + "%";
+      });
+    });
+  });
+}
+showCase(0);
+
+document.getElementById("copyMail").addEventListener("click", function(){
+  var btn = this;
+  function done(msg){
+    btn.textContent = msg;
+    setTimeout(function(){ btn.textContent = "copiar e-mail"; }, 2000);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText("facincanitech@gmail.com").then(
+      function(){ done("copiado ✓"); },
+      function(){ done("cópia bloqueada"); }
+    );
+  } else {
+    done("cópia bloqueada");
+  }
+});
+</script>
+</body>
+</html>
