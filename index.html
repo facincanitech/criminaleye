@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Criminal Eye: detetive de IA que cruza fotos da cena e depoimentos, separa fato de hipótese e ordena as explicações por probabilidade.">
+<meta name="description" content="Criminal Eye: detetive de IA que cruza depoimentos, horários e pistas da cena, separa fato de hipótese e ordena as explicações por probabilidade.">
 <link rel="icon" href="data:,">
 <title>Criminal Eye — a cena conta uma história, o depoimento conta outra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -271,7 +271,7 @@
     <div>
       <span class="tag">Criminal Eye · detetive de IA</span>
       <h1>A cena conta uma história.<br>O depoimento conta <span class="hl">outra</span>.</h1>
-      <p class="lead">Você entrega <strong>fotos da cena e os depoimentos</strong>. O Criminal Eye cruza os dois, separa o que é fato do que é imaginação e devolve um relatório com <strong>hipóteses ordenadas por probabilidade</strong> — incluindo a que ninguém quer ouvir: a de que não houve crime nenhum.</p>
+      <p class="lead">Você entrega <strong>os depoimentos e o que foi encontrado na cena</strong>, em texto. O Criminal Eye cruza tudo, separa o que é fato do que é imaginação e devolve um relatório com <strong>hipóteses ordenadas por probabilidade</strong> — incluindo a que ninguém quer ouvir: a de que não houve crime nenhum.</p>
       <div class="cta-row">
         <a class="btn btn-amber" href="#usar">Testar 1 análise grátis</a>
         <a class="btn btn-ghost" href="#planos">Ver planos</a>
@@ -288,7 +288,7 @@
 
 <div class="stats">
   <div class="wrap stats-grid">
-    <div class="stat"><div class="n">8<span>/9</span></div><div class="d">casos de teste em que a conclusão bateu com o gabarito guardado antes. O erro está mostrado abaixo</div></div>
+    <div class="stat"><div class="n">11<span>/12</span></div><div class="d">casos de teste em que a conclusão bateu com o gabarito guardado antes. O erro está mostrado abaixo</div></div>
     <div class="stat"><div class="n">5<span>x</span></div><div class="d">o detetive analisa cada caso cinco vezes, e o relatório mostra a média</div></div>
     <div class="stat"><div class="n">35<span>%</span></div><div class="d">é o teto de um suspeito sem prova de ligação. Motivo, briga e falta de álibi não contam</div></div>
     <div class="stat"><div class="n">2<span>%</span></div><div class="d">mínimo para “outra explicação”. Nunca 0%: sempre existe o desconhecido</div></div>
@@ -309,8 +309,7 @@
         <p class="dica">Não envie material sigiloso nem de outra pessoa sem autorização.</p>
       </div>
       <div>
-        <div class="linha"><button type="button" class="btn btn-ghost" id="escolher">Juntar fotos</button><span class="dica" style="margin:0" id="contaFotos">Opcional, até 5</span></div>
-        <p class="dica" id="avisoFotos">A leitura de fotos está instável agora. Se falhar, descreva a cena no texto: a análise não é descontada.</p>
+        <div class="linha"><button type="button" class="btn btn-ghost" id="escolher" disabled>Fotos: em breve</button><span class="dica" style="margin:0" id="contaFotos">Por enquanto, descreva a cena no texto</span></div>
         <input type="file" id="arquivos" accept="image/jpeg,image/png,image/webp" multiple hidden>
         <ul class="fotos" id="fotos" style="margin-top:12px"></ul>
       </div>
@@ -335,7 +334,7 @@
     <div class="sec-head">
       <div class="sec-k">Prova, não promessa</div>
       <h2>Testado contra gabarito, não contra a nossa opinião</h2>
-      <p>Cinco casos fictícios montados com resposta conhecida — furto encenado, incêndio por seguro, sequestro falso, desaparecimento sem crime e o suspeito óbvio que era inocente. O detetive recebeu só o material, sem o gabarito. Toque num caso e veja o que ele concluiu, inclusive no que ele errou. Outros quatro casos novos, com gabarito guardado antes, também bateram: dois sem prova, em que ninguém passou de 35% e a confiança saiu baixa, e dois com prova média.</p>
+      <p>Cinco casos fictícios montados com resposta conhecida — furto encenado, incêndio por seguro, sequestro falso, desaparecimento sem crime e o suspeito óbvio que era inocente. O detetive recebeu só o material, sem o gabarito. Toque num caso e veja o que ele concluiu, inclusive no que ele errou. Outros quatro casos novos, com gabarito guardado antes, também bateram: dois sem prova, em que ninguém passou de 35% e a confiança saiu baixa, e dois com prova média. Depois rodaram mais três, também com gabarito guardado antes, e os três bateram.</p>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Casos de teste" id="tabs"></div>
@@ -368,17 +367,17 @@
       <div class="step">
         <span class="num">PASSO 01</span>
         <h3>Você entrega o material</h3>
-        <p>Até <b>5 fotos da cena</b> e o texto do caso: depoimentos, horários, o que foi encontrado e o que sumiu. Quanto mais cru, melhor — opinião sua o detetive dispensa.</p>
+        <p>O <b>texto do caso</b>: depoimentos, horários, o que foi encontrado e o que sumiu. Leitura de fotos vem em breve. Quanto mais cru, melhor — opinião sua o detetive dispensa.</p>
       </div>
       <div class="step">
         <span class="num">PASSO 02</span>
-        <h3>A cena é descrita sem enfeite</h3>
-        <p>Um modelo de visão descreve cada foto só com fato observado: objetos, posições, portas e janelas, sinais de luta. <b>Nada de conclusão nessa etapa</b> — descrição não é interpretação.</p>
+        <h3>Fato separado de versão</h3>
+        <p>Cada item do relatório leva um rótulo: o que alguém contou ou o que o detetive deduziu. <b>Dedução não vale como fato</b>, nem quando parece óbvia.</p>
       </div>
       <div class="step">
         <span class="num">PASSO 03</span>
         <h3>O detetive cruza e conclui</h3>
-        <p>Descrições + depoimentos vão para o detetive, que monta a linha do tempo, testa cada versão contra a física da cena e o motivo, e repete tudo 5 vezes para ver se a resposta se mantém. O relatório sai pronto para <b>copiar ou baixar em .md</b>.</p>
+        <p>O detetive monta a linha do tempo, testa cada versão contra a física da cena e o motivo, e repete tudo 5 vezes para ver se a resposta se mantém. O relatório sai pronto para <b>copiar ou baixar em .md</b>.</p>
       </div>
     </div>
   </div>
@@ -478,7 +477,7 @@
       <p>Análises avulsas não vencem. Se a análise falhar do nosso lado, ela volta para o seu saldo.</p>
     </div>
     <div class="plans">
-      <div class="plan"><h3>Grátis</h3><div class="price">R$ 0</div><p>1 análise completa por pessoa, com fotos e relatório.</p><a class="btn btn-ghost" href="#usar">Testar agora</a></div>
+      <div class="plan"><h3>Grátis</h3><div class="price">R$ 0</div><p>1 análise completa por pessoa, com relatório.</p><a class="btn btn-ghost" href="#usar">Testar agora</a></div>
       <div class="plan"><h3>Pack 5</h3><div class="price">R$ 9,90</div><p>5 análises, R$ 1,98 cada.</p><button type="button" class="btn btn-ghost" data-comprar="pack5" disabled>Em breve</button></div>
       <div class="plan top"><h3>Pack 15</h3><div class="price">R$ 19,90</div><p>15 análises, R$ 1,33 cada.</p><button type="button" class="btn btn-amber" data-comprar="pack15" disabled>Em breve</button></div>
       <div class="plan"><h3>Criador</h3><div class="price">R$ 49,90 <small>por mês</small></div><p>Até 200 análises por mês, para quem produz conteúdo. Cancele quando quiser.</p><button type="button" class="btn btn-ghost" disabled>Em breve</button></div>
@@ -505,7 +504,7 @@
     </details>
     <details>
       <summary>Que material eu entrego?</summary>
-      <div class="a">Até <b>5 fotos da cena</b> e um texto com o caso: depoimentos, horários, o que foi encontrado. Também funciona só com texto, como nos cinco casos de teste desta página.</div>
+      <div class="a">Um <b>texto com o caso</b>: depoimentos, horários, o que foi encontrado. Foi só com texto que rodaram todos os casos de teste desta página. Leitura de fotos vem em breve.</div>
     </details>
     <details>
       <summary>O que eu recebo de volta?</summary>
@@ -513,7 +512,7 @@
     </details>
     <details>
       <summary>Meu material fica salvo em algum servidor?</summary>
-      <div class="a">O material passa pelo nosso servidor e vai para um serviço de IA só para gerar o relatório. <b>Nesta página não guardamos fotos, texto nem relatório</b>: copie ou baixe antes de sair. Mesmo assim, não envie material sigiloso ou de investigação em andamento sem autorização de quem é dono dele.</div>
+      <div class="a">O material passa pelo nosso servidor e vai para um serviço de IA só para gerar o relatório. <b>Nesta página não guardamos o texto nem o relatório</b>: copie ou baixe antes de sair. Mesmo assim, não envie material sigiloso ou de investigação em andamento sem autorização de quem é dono dele.</div>
     </details>
     <details>
       <summary>Perdi o meu código. E agora?</summary>
@@ -557,6 +556,7 @@
 const API = "https://criminaleye.onrender.com";
 const LADO_MAXIMO = 1600; // px; reduz a foto antes de enviar
 const $ = (id) => document.getElementById(id);
+const FOTOS_LIGADAS = false; // ligar quando o provedor de IA ler fotos com estabilidade
 let fotos = [], ocupado = false, relatorio = "", creditos = null;
 const lembrar = (v) => { try { v ? localStorage.setItem("ce_codigo", v) : localStorage.removeItem("ce_codigo"); } catch {} };
 const lembrado = () => { try { return localStorage.getItem("ce_codigo") || ""; } catch { return ""; } };
@@ -572,7 +572,7 @@ const MENSAGENS = {
   grande_demais: "As fotos ficaram grandes demais. Tire alguma.",
   loja_fechada: "A venda ainda não abriu.",
   devagar: "Muitas tentativas. Espere alguns minutos.",
-  modelo_falhou: "A análise falhou do nosso lado e não foi descontada. Se você juntou fotos, tire e tente só com o texto.",
+  modelo_falhou: "A análise falhou do nosso lado e não foi descontada. Tente de novo.",
 };
 const SEM_CONEXAO = "Não consegui falar com o servidor. Espere um minuto e tente de novo.";
 class Erro extends Error { constructor(d) { super(MENSAGENS[d.erro] || SEM_CONEXAO); this.dados = d; } }
@@ -620,8 +620,8 @@ function desenharFotos() {
     x.onclick = () => { fotos.splice(i, 1); desenharFotos(); };
     li.append(img, x); return li;
   }));
-  $("contaFotos").textContent = fotos.length ? fotos.length + " de 5" : "Opcional, até 5";
-  $("escolher").disabled = ocupado || fotos.length >= 5;
+  $("contaFotos").textContent = !FOTOS_LIGADAS ? "Por enquanto, descreva a cena no texto" : fotos.length ? fotos.length + " de 5" : "Opcional, até 5";
+  $("escolher").disabled = !FOTOS_LIGADAS || ocupado || fotos.length >= 5;
 }
 $("escolher").onclick = () => $("arquivos").click();
 $("arquivos").onchange = async (e) => {
